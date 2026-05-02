@@ -1,34 +1,36 @@
-import { invoke } from '@tauri-apps/api/core';
-import type { SystemStatus, Alert, WhitelistEntry, LogEntry } from './types';
+import { commands } from './bindings';
+import type { SystemStatus, Alert, WhitelistEntry, LogEntry, SuccessResponse } from './bindings';
 
 export async function getSystemStatus(): Promise<SystemStatus> {
-    return invoke<SystemStatus>('get_system_status');
+    return commands.getSystemStatus();
 }
 
 export async function getAlerts(): Promise<Alert[]> {
-    return invoke<Alert[]>('get_alerts');
+    return commands.getAlerts();
 }
 
 export async function getWhitelist(): Promise<WhitelistEntry[]> {
-    return invoke<WhitelistEntry[]>('get_whitelist');
+    return commands.getWhitelist();
 }
 
 export async function addWhitelist(path: string, hash?: string): Promise<string> {
-    return invoke<string>('add_whitelist', { path, hash });
+    const res = await commands.addWhitelist(path, hash || null);
+    return res.success ? "Success" : "Failed";
 }
 
 export async function removeWhitelist(path: string): Promise<string> {
-    return invoke<string>('remove_whitelist', { path });
+    const res = await commands.removeWhitelist(path);
+    return res.success ? "Success" : "Failed";
 }
 
 export async function toggleGuard(): Promise<boolean> {
-    return invoke<boolean>('toggle_guard');
+    return commands.toggleGuard();
 }
 
 export async function getLogs(): Promise<LogEntry[]> {
-    return invoke<LogEntry[]>('get_logs');
+    return commands.getLogs();
 }
 
 export async function clearLogs(): Promise<void> {
-    return invoke<void>('clear_logs');
+    await commands.clearLogs();
 }

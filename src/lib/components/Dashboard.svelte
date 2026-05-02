@@ -1,10 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { getSystemStatus, toggleGuard } from '$lib/api';
-    import type { SystemStatus } from '$lib/types';
+    import type { SystemStatus } from '$lib/bindings';
+    import { unreadAlertsCount } from '$lib/stores/alerts';
 
     let status = $state<SystemStatus | null>(null);
     let interval: ReturnType<typeof setInterval>;
+    
+    // We add unread alerts to the base alerts count for dynamic updates
+    let totalAlerts = $derived((status?.alerts_count || 0) + $unreadAlertsCount);
 
     async function loadStatus() {
         try {
@@ -58,9 +62,14 @@
             </div>
 
             <!-- Alerts Card -->
-            <div class="bg-[#2a2a3c] rounded-xl p-6 border border-gray-700">
+            <div class="bg-[#2a2a3c] rounded-xl p-6 border border-gray-700 relative">
+                {#if $unreadAlertsCount > 0}
+                    <div class="absolute top-4 right-4 bg-danger text-dark-bg text-xs font-bold px-2 py-1 rounded-full animate-pulse">
+                        +{$unreadAlertsCount} New
+                    </div>
+                {/if}
                 <h3 class="text-gray-400 text-sm font-medium mb-1">Today's Alerts</h3>
-                <p class="text-3xl font-bold text-warning">{status.alerts_count}</p>
+                <p class="text-3xl font-bold text-warning">{totalAlerts}</p>
             </div>
 
             <!-- File Changes Card -->

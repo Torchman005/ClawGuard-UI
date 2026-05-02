@@ -1,16 +1,29 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { getLogs, clearLogs } from '$lib/api';
-    import type { LogEntry } from '$lib/types';
+    import type { LogEntry } from '$lib/bindings';
+    import { liveAlerts, clearLiveAlerts } from '$lib/stores/alerts';
 
-    let logs = $state<LogEntry[]>([]);
+    let logs = $state<(LogEntry & { isNew?: boolean })[]>([]);
     let filterLevel = $state<string>('All');
     let interval: ReturnType<typeof setInterval>;
 
+    // Combine initial logs with live alerts mapped to LogEntry format
+    let allLogs = $derived([
+        ...$liveAlerts.map(alert => ({
+            level: alert.level,
+            timestamp: alert.timestamp,
+            message: alert.message,
+            source: alert.process_name,
+            isNew: true // custom property to highlight new rows
+        })),
+        ...logs
+    ]);
+
     let filteredLogs = $derived(
         filterLevel === 'All' 
-            ? logs 
-            : logs.filter(log => log.level.toLowerCase() === filterLevel.toLowerCase())
+            ? allLogs 
+            : allLogs.filter(log => log.level.toLowerCase() === filterLevel.toLowerCase())
     );
 
     async function loadLogs() {
@@ -25,6 +38,7 @@
         try {
             await clearLogs();
             logs = [];
+            clearLiveAlerts();
         } catch (e) {
             console.error('Failed to clear logs:', e);
         }
@@ -93,9 +107,12 @@
                         </tr>
                     {:else}
                         {#each filteredLogs as log}
-                            <tr class="hover:bg-gray-800/50 transition-colors">
+                            <tr class="transition-colors {log.isNew ? 'bg-danger/5 hover:bg-danger/10' : 'hover:bg-gray-800/50'}">
                                 <td class="px-6 py-3 text-gray-400 whitespace-nowrap">
                                     {new Date(log.timestamp).toLocaleTimeString()}
+                                    {#if log.isNew}
+                                        <span class="ml-2 inline-flex w-2 h-2 rounded-full bg-danger animate-pulse"></span>
+                                    {/if}
                                 </td>
                                 <td class="px-6 py-3 whitespace-nowrap">
                                     <span class="px-2.5 py-1 rounded-full text-xs font-medium {getLevelColor(log.level)}">

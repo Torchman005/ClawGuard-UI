@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { getWhitelist, addWhitelist, removeWhitelist } from '$lib/api';
-    import type { WhitelistEntry } from '$lib/types';
+    import type { WhitelistEntry } from '$lib/bindings';
 
     let rules = $state<WhitelistEntry[]>([]);
     let newPath = $state('');
